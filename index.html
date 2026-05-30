@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WatchParty</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#E50914;--red-hover:#F40612;--text:#fff;--muted:#808080;--green:#46d369;--bg:#0a0a0a;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;background:#000;color:var(--text);font-family:'Barlow',sans-serif;overflow:hidden;}
+#landing{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;}
+.hero-bg::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 120% 60% at 50% 0%,rgba(229,9,20,.13) 0%,transparent 70%);pointer-events:none;z-index:0;}
+.hero-lines{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.03;background-image:repeating-linear-gradient(0deg,#fff 0,#fff 1px,transparent 1px,transparent 80px),repeating-linear-gradient(90deg,#fff 0,#fff 1px,transparent 1px,transparent 80px);}
+.landing-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;}
+.logo{font-family:'Barlow Condensed',sans-serif;font-size:clamp(3rem,9vw,5.5rem);font-weight:700;color:var(--red);line-height:1;margin-bottom:.2rem;}
+.logo span{color:#fff;}
+.tagline{font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-bottom:2.8rem;}
+.nf-card{background:rgba(0,0,0,.88);border-radius:4px;padding:2.5rem;width:100%;max-width:380px;backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.08);animation:fadeUp .5s ease both;}
+.card-title{font-size:1.4rem;font-weight:700;margin-bottom:1.75rem;}
+.tab-row{display:flex;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:1.5rem;}
+.tab{flex:1;background:none;border:none;padding:.65rem .5rem;font-family:'Barlow',sans-serif;font-size:.78rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;position:relative;transition:color .2s;}
+.tab.active{color:#fff;}
+.tab.active::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--red);}
+.tab-panel{display:none;}.tab-panel.active{display:block;}
+label{display:block;font-size:.68rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem;margin-top:1rem;}
+label:first-of-type{margin-top:0;}
+input[type=text]{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:.85rem 1rem;color:#fff;font-family:'Barlow',sans-serif;font-size:1rem;outline:none;transition:border-color .2s;}
+input:focus{border-color:rgba(255,255,255,.4);}
+input::placeholder{color:#555;}
+.btn-primary{display:block;width:100%;margin-top:1.5rem;background:var(--red);border:none;padding:1rem;border-radius:4px;font-family:'Barlow',sans-serif;font-size:1rem;font-weight:700;color:#fff;cursor:pointer;transition:background .15s;}
+.btn-primary:hover{background:var(--red-hover);}
+#statusBar{display:none;align-items:center;gap:.5rem;padding:.35rem 1.5rem;background:#0d0d0d;border-bottom:1px solid rgba(255,255,255,.05);font-size:.68rem;color:#555;flex-shrink:0;}
+#statusBar.show{display:flex;}
+.sdot{width:6px;height:6px;border-radius:50%;background:#555;flex-shrink:0;}
+.sdot.g{background:var(--green);}.sdot.y{background:#f5a623;}.sdot.r{background:var(--red);}
+#room{display:none;flex-direction:column;height:100vh;}
+.room-header{display:flex;align-items:center;justify-content:space-between;padding:.65rem 1.5rem;background:rgba(0,0,0,.95);border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0;z-index:20;position:relative;}
+.room-logo{font-family:'Barlow Condensed',sans-serif;font-size:1.6rem;font-weight:700;color:var(--red);}
+.room-logo span{color:#fff;}
+.room-meta{display:flex;align-items:center;gap:.75rem;}
+.viewers-pill{display:flex;align-items:center;gap:.35rem;font-size:.75rem;color:#888;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+.room-code-badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);padding:.3rem .85rem;font-size:.65rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:#fff;cursor:pointer;border-radius:3px;transition:background .2s;}
+.room-code-badge:hover{background:rgba(255,255,255,.18);}
+#peersPanel{display:none;position:absolute;top:52px;right:1rem;background:#161616;border:1px solid rgba(255,255,255,.12);border-radius:6px;min-width:200px;z-index:100;box-shadow:0 8px 32px rgba(0,0,0,.6);}
+#peersPanel.show{display:block;}
+.ph{padding:.6rem 1rem;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.07);}
+.pr{display:flex;align-items:center;gap:.6rem;padding:.5rem 1rem;font-size:.82rem;border-bottom:1px solid rgba(255,255,255,.04);}
+.pr:last-child{border-bottom:none;}
+.pa{font-size:1.1rem;}.pn{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.py{font-size:.6rem;background:rgba(255,255,255,.1);padding:.1rem .35rem;border-radius:3px;color:#888;}
+.pc{font-size:.7rem;color:var(--green);}
+.screen-wrap{flex:1;min-height:0;position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+#screenVideo{width:100%;height:100%;object-fit:contain;display:none;}
+#sharerLabel{display:none;position:absolute;top:.6rem;left:.6rem;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:.3rem .75rem;font-size:.72rem;color:#fff;z-index:10;pointer-events:none;}
+.sph{display:flex;flex-direction:column;align-items:center;gap:1rem;color:#444;text-align:center;padding:2rem;pointer-events:none;}
+.sph .icon{width:80px;height:80px;background:rgba(229,9,20,.1);border:2px solid rgba(229,9,20,.25);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;animation:breathe 3s ease-in-out infinite;}
+.sph p{font-size:.9rem;}.sph small{font-size:.75rem;color:#333;}
+#callStrip{display:flex;gap:.5rem;align-items:center;padding:.5rem .85rem;background:var(--bg);border-top:1px solid rgba(255,255,255,.06);min-height:112px;max-height:112px;overflow-x:auto;flex-shrink:0;}
+#callStrip::-webkit-scrollbar{height:3px;}
+#callStrip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);}
+#callPh{display:flex;align-items:center;gap:.5rem;color:#333;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;}
+.ct{position:relative;width:160px;height:90px;flex-shrink:0;background:#111;border:1px solid rgba(255,255,255,.08);border-radius:5px;overflow:hidden;transition:border-color .25s;}
+.ct.speaking{border-color:var(--green);box-shadow:0 0 0 2px rgba(70,211,105,.2);}
+.ct video{width:100%;height:100%;object-fit:cover;display:block;}
+.cam-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2.4rem;background:#0d0d0d;}
+.tl{position:absolute;bottom:0;left:0;right:0;padding:.22rem .45rem;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:.62rem;display:flex;align-items:center;justify-content:space-between;}
+.tn{color:#fff;font-weight:500;}.tm{color:var(--red);}
+.controls-bar{display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.65rem 1.5rem;background:rgba(0,0,0,.95);border-top:1px solid rgba(255,255,255,.07);flex-shrink:0;flex-wrap:wrap;}
+.cb{display:flex;flex-direction:column;align-items:center;gap:.2rem;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:.52rem 1rem;color:#fff;cursor:pointer;font-size:.9rem;transition:background .15s,border-color .15s;min-width:58px;white-space:nowrap;}
+.cb span{font-size:.54rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#666;}
+.cb:hover{background:rgba(255,255,255,.14);}
+.cb.off{background:rgba(229,9,20,.15);border-color:var(--red);color:var(--red);}
+.cb.off span{color:var(--red);}
+.cb.green{background:rgba(70,211,105,.12);border-color:var(--green);color:var(--green);}
+.cb.green span{color:var(--green);}
+.share-start{background:var(--red);border-color:var(--red);}
+.share-start span{color:rgba(255,255,255,.8);}
+.share-start:hover{background:var(--red-hover);border-color:var(--red-hover);}
+.dv{width:1px;height:36px;background:rgba(255,255,255,.08);flex-shrink:0;}
+#toast{position:fixed;bottom:1.75rem;left:50%;transform:translateX(-50%) translateY(80px);background:#1c1c1c;border:1px solid rgba(255,255,255,.12);padding:.6rem 1.4rem;font-size:.82rem;font-weight:500;border-radius:3px;transition:transform .3s cubic-bezier(.34,1.56,.64,1);z-index:9999;pointer-events:none;max-width:90vw;text-align:center;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+.hidden{display:none!important;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes breathe{0%,100%{opacity:.4;transform:scale(1)}50%{opacity:.8;transform:scale(1.06)}}
+</style>
+</head>
+<body>
+
+<section id="landing">
+  <div class="hero-bg"></div><div class="hero-lines"></div>
+  <div class="landing-inner">
+    <div style="text-align:center;margin-bottom:2.5rem;animation:fadeUp .6s ease both;">
+      <div class="logo">WATCH<span>PARTY</span></div>
+      <p class="tagline">Screen Share · Video Call · Watch Together</p>
+    </div>
+    <div class="nf-card">
+      <div class="tab-row">
+        <button class="tab active" onclick="switchTab('create')">Create Room</button>
+        <button class="tab" onclick="switchTab('join')">Join Room</button>
+      </div>
+      <div class="tab-panel active" id="panel-create">
+        <div class="card-title">Start a Room</div>
+        <label>Your Name</label>
+        <input type="text" id="createName" placeholder="e.g. Alex" maxlength="24">
+        <button class="btn-primary" onclick="createRoom()">Create Room</button>
+      </div>
+      <div class="tab-panel" id="panel-join">
+        <div class="card-title">Join a Room</div>
+        <label>Your Name</label>
+        <input type="text" id="joinName" placeholder="e.g. Sam" maxlength="24">
+        <label>Room Code</label>
+        <input type="text" id="joinCode" placeholder="e.g. XKCD42" maxlength="8" style="text-transform:uppercase">
+        <button class="btn-primary" onclick="joinRoom()">Join Room</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="room">
+  <div id="peersPanel">
+    <div class="ph">Participants</div>
+    <div id="peersList"></div>
+  </div>
+  <div id="statusBar">
+    <div class="sdot" id="sdot"></div>
+    <span id="stxt">Connecting…</span>
+  </div>
+  <header class="room-header">
+    <div class="room-logo">WATCH<span>PARTY</span></div>
+    <div class="room-meta">
+      <div class="viewers-pill"><div class="live-dot"></div><span id="viewerCount">1</span> in room</div>
+      <div class="room-code-badge" onclick="copyCode()">🔑 <span id="roomCodeDisplay">------</span></div>
+      <button class="cb" style="padding:.3rem .7rem;min-width:unset;font-size:.75rem;" onclick="togglePeers()" id="btnPeers">👥 <span id="peersCount">1</span></button>
+    </div>
+  </header>
+  <div class="screen-wrap" id="screenWrap">
+    <video id="screenVideo" autoplay playsinline></video>
+    <div id="sharerLabel"></div>
+    <div class="sph" id="screenPh">
+      <div class="icon">🖥️</div>
+      <p>No screen is being shared yet</p>
+      <small>Click "Share Screen" below to get started</small>
+    </div>
+  </div>
+  <div id="callStrip"><div id="callPh">📹 Join the call to see participants</div></div>
+  <div class="controls-bar">
+    <button class="cb share-start" id="shareBtn" onclick="toggleShare()">🖥️<span>Share Screen</span></button>
+    <div class="dv"></div>
+    <button class="cb green" id="btnJoin" onclick="joinCall()">📹<span>Join Call</span></button>
+    <button class="cb hidden" id="btnMic" onclick="toggleMic()">🎙️<span>Mic</span></button>
+    <button class="cb hidden" id="btnCam" onclick="toggleCam()">📷<span>Camera</span></button>
+    <button class="cb hidden off" id="btnEnd" onclick="endCall()">📵<span>End Call</span></button>
+    <div class="dv"></div>
+    <button class="cb" onclick="toggleFullscreen()">⛶<span>Fullscreen</span></button>
+  </div>
+</section>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ══════════════════════════════════════════════════
+   ▶ STEP 1 — Paste your Supabase project details here
+   supabase.com → Project → Settings → API
+══════════════════════════════════════════════════ */
+const SUPABASE_URL  = 'https://jdwuabczmclcbegvznol.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impkd3VhYmN6bWNsY2JlZ3Z6bm9sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxNTM0NjEsImV4cCI6MjA5NTcyOTQ2MX0.6ctstAOc5sLg12TFL6GjECqh1Iysc6fgoA4yVrkd31M';
+
+/* ══════════════════════════════════════════════════
+   HOW IT WORKS
+   • Each user joins a Supabase Realtime channel named
+     "room:<ROOMCODE>"
+   • Presence tracks who is online (join/leave)
+   • Broadcast sends WebRTC signals (offer/answer/ice)
+     directly to peers — no database needed at all
+══════════════════════════════════════════════════ */
+
+/* ── helpers ── */
+const $   = id => document.getElementById(id);
+const esc = s  => { const d=document.createElement('div');d.textContent=s;return d.innerHTML; };
+function toast(msg,dur=3000){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),dur);}
+function emoji(n){const e=['🐱','🐶','🦊','🐼','🐸','🦁','🐯','🐺','🦝','🐻'];let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))&0xffff;return e[h%e.length];}
+function genCode(){return Math.random().toString(36).substring(2,8).toUpperCase();}
+function genId(){return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)+Date.now();}
+function setStatus(cls,msg){$('sdot').className='sdot '+cls;$('stxt').textContent=msg;}
+
+/* ── ICE — STUN + free TURN fallback ── */
+const ICE = {iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},
+  {urls:'stun:stun1.l.google.com:19302'},
+  {urls:'stun:openrelay.metered.ca:80'},
+  {urls:'turn:openrelay.metered.ca:80',    username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443',   username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
+]};
+
+/* ── state ── */
+const S = {
+  name:'', room:'',
+  myId: genId(),
+  isHost: false,
+  sb: null,        // supabase client
+  channel: null,   // realtime channel
+  peerNames: {},   // peerId → name
+  pcs: {}, pendingIce: {},
+  tiles: {},
+  localStream: null, inCall: false, micOff: false, camOff: false,
+  screenStream: null, sharing: false,
+  screenPcs: {}, screenIce: {}, remoteScreenPeer: null,
+};
+
+/* ══════════════════════════════════════════════════
+   LANDING
+══════════════════════════════════════════════════ */
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='create')||(i===1&&t==='join')));
+  $('panel-create').classList.toggle('active',t==='create');
+  $('panel-join').classList.toggle('active',t==='join');
+}
+
+function createRoom(){
+  const n=$('createName').value.trim();
+  if(!n){toast('Enter your name');return;}
+  S.name=n; S.room=genCode(); S.isHost=true;
+  startRoom();
+}
+
+function joinRoom(){
+  const n=$('joinName').value.trim(), c=$('joinCode').value.trim().toUpperCase();
+  if(!n){toast('Enter your name');return;}
+  if(c.length<4){toast('Enter the room code');return;}
+  S.name=n; S.room=c; S.isHost=false;
+  startRoom();
+}
+
+function startRoom(){
+  $('roomCodeDisplay').textContent = S.room;
+  $('landing').style.display = 'none';
+  $('room').style.display    = 'flex';
+  $('statusBar').classList.add('show');
+  setStatus('y','Connecting…');
+
+  S.sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  initChannel();
+}
+
+/* ══════════════════════════════════════════════════
+   SUPABASE REALTIME CHANNEL
+   Uses Presence (who is online) + Broadcast (signals)
+══════════════════════════════════════════════════ */
+function initChannel(){
+  const ch = S.sb.channel('room:'+S.room, {
+    config: {
+      presence:  { key: S.myId },
+      broadcast: { self: false, ack: false },
+    }
+  });
+  S.channel = ch;
+
+  /* ── Presence: someone joined ── */
+  ch.on('presence', {event:'join'}, ({newPresences}) => {
+    for(const p of newPresences){
+      const pid = p.presence_ref || p.key;
+      const pid2 = p.myId || pid;
+      const name = p.name;
+      if(!name || pid2 === S.myId) continue;
+      if(S.peerNames[pid2]) continue;
+      S.peerNames[pid2] = name;
+      updateViewers();
+      toast(name+' joined 👋');
+      if(S.inCall) initRTC(pid2);
+      if(S.sharing) sendTo(pid2,{type:'screen-on', name:S.name});
+    }
+  });
+
+  /* ── Presence: someone left ── */
+  ch.on('presence', {event:'leave'}, ({leftPresences}) => {
+    for(const p of leftPresences){
+      const pid2 = p.myId || p.presence_ref || p.key;
+      peerLeft(pid2);
+    }
+  });
+
+  /* ── Broadcast: WebRTC signals ── */
+  ch.on('broadcast', {event:'signal'}, ({payload}) => {
+    if(payload.to !== S.myId) return;   // not for me
+    handleSignal(payload);
+  });
+
+  /* ── Subscribe & track presence ── */
+  ch.subscribe(async (status) => {
+    if(status === 'SUBSCRIBED'){
+      await ch.track({ myId: S.myId, name: S.name, isHost: S.isHost });
+
+      if(S.isHost){
+        setStatus('g','Room ready');
+        toast('Room ready — share code: '+S.room, 5000);
+        updateViewers();
+      } else {
+        // Grab current members from presence state
+        const state = ch.presenceState();
+        let found = false;
+        for(const [_key, presences] of Object.entries(state)){
+          for(const p of presences){
+            if(p.myId && p.myId !== S.myId && p.name){
+              S.peerNames[p.myId] = p.name;
+              found = true;
+            }
+          }
+        }
+        if(!found && !S.isHost){
+          // No one else in the channel yet — could be wrong code
+          // Let it settle for 1s then check again
+          setTimeout(()=>{
+            const st2 = ch.presenceState();
+            const keys = Object.keys(st2);
+            if(keys.length <= 1){
+              setStatus('r','Room not found — check the code');
+              toast('Room not found. Is the code correct?');
+            }
+          }, 2000);
+        }
+        setStatus('g','Connected to room');
+        toast('Joined room '+S.room+'! 👋', 4000);
+        updateViewers();
+        if(S.inCall) for(const pid of Object.keys(S.peerNames)) initRTC(pid);
+      }
+    } else if(status === 'CHANNEL_ERROR'){
+      setStatus('r','Connection error — check your Supabase keys');
+      toast('Connection error. Check Supabase URL & key.');
+    }
+  });
+}
+
+/* Send a signal to a specific peer via broadcast */
+function sendTo(toPid, payload){
+  if(!S.channel) return;
+  S.channel.send({
+    type: 'broadcast',
+    event: 'signal',
+    payload: { ...payload, from: S.myId, to: toPid },
+  });
+}
+
+async function handleSignal(msg){
+  const from = msg.from;
+  switch(msg.type){
+    case 'offer':
+      if(msg.screen) await handleScreenOffer(msg);
+      else           await handleOffer(msg);
+      break;
+    case 'answer':
+      if(msg.screen) await handleScreenAnswer(msg);
+      else           await handleAnswer(msg);
+      break;
+    case 'ice':
+      if(msg.screen) await handleScreenIce(msg);
+      else           await handleIce(msg);
+      break;
+    case 'screen-on':
+      toast((msg.name||S.peerNames[from]||'Someone')+' is sharing 🖥️');
+      if(S.remoteScreenPeer && S.remoteScreenPeer!==from) clearScreen();
+      S.remoteScreenPeer = from;
+      await requestScreen(from);
+      break;
+    case 'screen-off':
+      toast((S.peerNames[from]||'Someone')+' stopped sharing');
+      if(S.remoteScreenPeer===from){clearScreen();S.remoteScreenPeer=null;}
+      closeScreenPc(from);
+      break;
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   WebRTC
+══════════════════════════════════════════════════ */
+function makePc(pid){
+  if(S.pcs[pid]) return S.pcs[pid];
+  const pc = new RTCPeerConnection(ICE);
+  S.pcs[pid]=pc; S.pendingIce[pid]=[];
+  if(S.localStream) S.localStream.getTracks().forEach(t=>pc.addTrack(t,S.localStream));
+  pc.onicecandidate = e => {
+    if(e.candidate) sendTo(pid,{type:'ice', candidate:e.candidate.toJSON()});
+  };
+  pc.ontrack = e => {
+    const stream = e.streams[0]||new MediaStream([e.track]);
+    if(e.track.kind==='video') addTile(pid,stream);
+    else {
+      const tile=$('t-'+pid);
+      if(tile){let a=tile.querySelector('audio');if(!a){a=document.createElement('audio');a.autoplay=true;tile.appendChild(a);}a.srcObject=stream;}
+    }
+  };
+  pc.onconnectionstatechange = () => {
+    const st=pc.connectionState;
+    if(st==='connected'){toast((S.peerNames[pid]||'Peer')+' ✓');updateViewers();}
+    if(st==='failed'||st==='disconnected') closePc(pid);
+  };
+  return pc;
+}
+
+async function initRTC(pid){
+  if(S.pcs[pid]) return;
+  const pc = makePc(pid);
+  const offer = await pc.createOffer({offerToReceiveAudio:true,offerToReceiveVideo:true});
+  await pc.setLocalDescription(offer);
+  sendTo(pid,{type:'offer', sdp:offer.sdp});
+}
+
+async function handleOffer(d){
+  let pc=S.pcs[d.from];
+  if(pc&&pc.signalingState==='have-local-offer'){
+    if(S.myId>d.from) return;
+    await pc.setLocalDescription({type:'rollback'}).catch(()=>{});
+  }
+  pc=makePc(d.from);
+  await pc.setRemoteDescription({type:'offer',sdp:d.sdp});
+  for(const c of (S.pendingIce[d.from]||[])) await pc.addIceCandidate(c).catch(()=>{});
+  S.pendingIce[d.from]=[];
+  const ans=await pc.createAnswer();
+  await pc.setLocalDescription(ans);
+  sendTo(d.from,{type:'answer',sdp:ans.sdp});
+}
+
+async function handleAnswer(d){
+  const pc=S.pcs[d.from];
+  if(!pc||pc.signalingState==='stable') return;
+  await pc.setRemoteDescription({type:'answer',sdp:d.sdp});
+  for(const c of (S.pendingIce[d.from]||[])) await pc.addIceCandidate(c).catch(()=>{});
+  S.pendingIce[d.from]=[];
+}
+
+async function handleIce(d){
+  const pc=S.pcs[d.from]; if(!pc) return;
+  const c=new RTCIceCandidate(d.candidate);
+  if(pc.remoteDescription) await pc.addIceCandidate(c).catch(()=>{});
+  else (S.pendingIce[d.from]=S.pendingIce[d.from]||[]).push(c);
+}
+
+function closePc(pid){
+  if(S.pcs[pid]){S.pcs[pid].close();delete S.pcs[pid];}
+  const t=$('t-'+pid); if(t){t.remove();delete S.tiles[pid];}
+  delete S.pendingIce[pid];
+}
+
+function peerLeft(pid){
+  if(!pid||!S.peerNames[pid]) return;
+  toast(S.peerNames[pid]+' left');
+  delete S.peerNames[pid];
+  closePc(pid);
+  if(S.remoteScreenPeer===pid){clearScreen();S.remoteScreenPeer=null;}
+  closeScreenPc(pid);
+  updateViewers();
+}
+
+/* ══════════════════════════════════════════════════
+   CALL
+══════════════════════════════════════════════════ */
+async function joinCall(){
+  try{S.localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});}
+  catch(e){
+    try{S.localStream=await navigator.mediaDevices.getUserMedia({audio:true});toast('Camera unavailable — audio only');}
+    catch{toast('Mic/camera access denied');return;}
+  }
+  S.inCall=true;
+  $('btnJoin').classList.add('hidden');
+  ['btnMic','btnCam','btnEnd'].forEach(id=>$(id).classList.remove('hidden'));
+  $('callPh').style.display='none';
+  addLocalTile();
+  startMeter(S.localStream,'t-local');
+  for(const pid of Object.keys(S.peerNames)) await initRTC(pid);
+  updateViewers();
+  toast('Joined the call 📹');
+}
+
+function endCall(){
+  S.localStream&&S.localStream.getTracks().forEach(t=>t.stop());S.localStream=null;
+  for(const p in S.pcs){S.pcs[p].close();delete S.pcs[p];}
+  for(const p in S.tiles){S.tiles[p].remove();delete S.tiles[p];}
+  S.inCall=false;S.micOff=false;S.camOff=false;
+  const lt=$('t-local');if(lt)lt.remove();
+  $('callPh').style.display='flex';
+  $('btnJoin').classList.remove('hidden');
+  ['btnMic','btnCam','btnEnd'].forEach(id=>$(id).classList.add('hidden'));
+  $('btnMic').innerHTML='🎙️<span>Mic</span>';$('btnMic').classList.remove('off');
+  $('btnCam').innerHTML='📷<span>Camera</span>';$('btnCam').classList.remove('off');
+  updateViewers();
+  toast('Left the call');
+}
+
+/* ══════════════════════════════════════════════════
+   TILES
+══════════════════════════════════════════════════ */
+function addLocalTile(){
+  const strip=$('callStrip');let t=$('t-local');
+  if(!t){t=document.createElement('div');t.className='ct';t.id='t-local';strip.appendChild(t);}
+  t.innerHTML='';
+  if(S.localStream&&S.localStream.getVideoTracks().length&&!S.camOff){
+    const v=document.createElement('video');v.autoplay=true;v.muted=true;v.playsInline=true;v.srcObject=S.localStream;t.appendChild(v);
+  } else {
+    const p=document.createElement('div');p.className='cam-ph';p.textContent=emoji(S.name);t.appendChild(p);
+  }
+  const lb=document.createElement('div');lb.className='tl';
+  lb.innerHTML=`<span class="tn">${esc(S.name)} (You)</span><span class="tm" id="m-local">${S.micOff?'🔇':''}</span>`;
+  t.appendChild(lb);
+}
+
+function addTile(pid,stream){
+  const strip=$('callStrip'),id='t-'+pid;
+  let t=$(id);
+  if(!t){t=document.createElement('div');t.className='ct';t.id=id;strip.appendChild(t);}
+  t.innerHTML='';
+  const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.srcObject=stream;t.appendChild(v);
+  const lb=document.createElement('div');lb.className='tl';
+  lb.innerHTML=`<span class="tn">${esc(S.peerNames[pid]||'Peer')}</span>`;
+  t.appendChild(lb);
+  S.tiles[pid]=t;
+  $('callPh').style.display='none';
+  startMeter(stream,'t-'+pid);
+}
+
+/* ══════════════════════════════════════════════════
+   MIC / CAM
+══════════════════════════════════════════════════ */
+function toggleMic(){
+  S.micOff=!S.micOff;
+  S.localStream&&S.localStream.getAudioTracks().forEach(t=>t.enabled=!S.micOff);
+  const b=$('btnMic');b.innerHTML=S.micOff?'🔇<span>Unmute</span>':'🎙️<span>Mic</span>';b.classList.toggle('off',S.micOff);
+  const m=$('m-local');if(m)m.textContent=S.micOff?'🔇':'';
+  toast(S.micOff?'Muted':'Mic on');
+}
+
+function toggleCam(){
+  S.camOff=!S.camOff;
+  S.localStream&&S.localStream.getVideoTracks().forEach(t=>t.enabled=!S.camOff);
+  const b=$('btnCam');b.innerHTML=S.camOff?'🚫<span>Cam Off</span>':'📷<span>Camera</span>';b.classList.toggle('off',S.camOff);
+  addLocalTile();toast(S.camOff?'Camera off':'Camera on');
+}
+
+/* ══════════════════════════════════════════════════
+   SCREEN SHARE
+══════════════════════════════════════════════════ */
+function showScreen(stream,who){
+  const sv=$('screenVideo');sv.srcObject=stream;sv.style.display='block';
+  $('screenPh').style.display='none';
+  $('sharerLabel').textContent='🖥️ '+who+' is sharing';$('sharerLabel').style.display='block';
+}
+function clearScreen(){
+  const sv=$('screenVideo');sv.srcObject=null;sv.style.display='none';
+  $('screenPh').style.display='flex';$('sharerLabel').style.display='none';
+}
+function closeScreenPc(pid){
+  if(S.screenPcs[pid]){S.screenPcs[pid].close();delete S.screenPcs[pid];}
+  delete S.screenIce[pid];
+}
+
+async function requestScreen(pid){
+  if(S.screenPcs[pid]) return;
+  const pc=new RTCPeerConnection(ICE);
+  S.screenPcs[pid]=pc; S.screenIce[pid]=[];
+  pc.onicecandidate=e=>{if(e.candidate)sendTo(pid,{type:'ice',candidate:e.candidate.toJSON(),screen:true});};
+  pc.ontrack=e=>{
+    if(e.track.kind==='video') showScreen(e.streams[0]||new MediaStream([e.track]),S.peerNames[pid]||'Someone');
+  };
+  pc.addTransceiver('video',{direction:'recvonly'});
+  const off=await pc.createOffer();
+  await pc.setLocalDescription(off);
+  sendTo(pid,{type:'offer',sdp:off.sdp,screen:true});
+}
+
+async function handleScreenOffer(d){
+  if(!S.sharing||!S.screenStream) return;
+  const pc=new RTCPeerConnection(ICE);
+  S.screenPcs[d.from]=pc; S.screenIce[d.from]=[];
+  pc.onicecandidate=e=>{if(e.candidate)sendTo(d.from,{type:'ice',candidate:e.candidate.toJSON(),screen:true});};
+  S.screenStream.getTracks().forEach(t=>pc.addTrack(t,S.screenStream));
+  await pc.setRemoteDescription({type:'offer',sdp:d.sdp});
+  for(const c of (S.screenIce[d.from]||[]))await pc.addIceCandidate(c).catch(()=>{});
+  S.screenIce[d.from]=[];
+  const ans=await pc.createAnswer();
+  await pc.setLocalDescription(ans);
+  sendTo(d.from,{type:'answer',sdp:ans.sdp,screen:true});
+}
+async function handleScreenAnswer(d){
+  const pc=S.screenPcs[d.from];if(!pc||pc.signalingState==='stable')return;
+  await pc.setRemoteDescription({type:'answer',sdp:d.sdp});
+  for(const c of (S.screenIce[d.from]||[]))await pc.addIceCandidate(c).catch(()=>{});
+  S.screenIce[d.from]=[];
+}
+async function handleScreenIce(d){
+  const pc=S.screenPcs[d.from];if(!pc)return;
+  const c=new RTCIceCandidate(d.candidate);
+  if(pc.remoteDescription)await pc.addIceCandidate(c).catch(()=>{});
+  else(S.screenIce[d.from]=S.screenIce[d.from]||[]).push(c);
+}
+
+async function toggleShare(){
+  if(S.sharing){stopShare();return;}
+  try{S.screenStream=await navigator.mediaDevices.getDisplayMedia({video:{cursor:'always'},audio:true});}
+  catch(e){toast('Screen share cancelled');return;}
+  S.sharing=true;
+  showScreen(S.screenStream,S.name+' (You)');
+  const btn=$('shareBtn');btn.innerHTML='🛑<span>Stop Share</span>';btn.classList.remove('share-start');btn.classList.add('off');
+  S.screenStream.getVideoTracks()[0].onended=stopShare;
+  for(const pid of Object.keys(S.peerNames)) sendTo(pid,{type:'screen-on',name:S.name});
+  toast('Screen sharing started');
+}
+
+function stopShare(){
+  if(!S.sharing)return;
+  S.screenStream&&S.screenStream.getTracks().forEach(t=>t.stop());
+  S.screenStream=null;S.sharing=false;
+  clearScreen();
+  const btn=$('shareBtn');btn.innerHTML='🖥️<span>Share Screen</span>';btn.classList.add('share-start');btn.classList.remove('off');
+  for(const pid in S.screenPcs){S.screenPcs[pid].close();delete S.screenPcs[pid];}
+  S.screenIce={};
+  for(const pid of Object.keys(S.peerNames)) sendTo(pid,{type:'screen-off',name:S.name});
+  toast('Screen sharing stopped');
+}
+
+/* ══════════════════════════════════════════════════
+   SPEAKING METER
+══════════════════════════════════════════════════ */
+function startMeter(stream,tid){
+  try{
+    const ctx=new AudioContext(),src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();
+    an.fftSize=256;src.connect(an);
+    const buf=new Uint8Array(an.frequencyBinCount);let spk=false;
+    (function tick(){an.getByteFrequencyData(buf);const avg=buf.reduce((a,b)=>a+b,0)/buf.length,n=avg>14;
+    if(n!==spk){spk=n;$(tid)&&$(tid).classList.toggle('speaking',spk);}requestAnimationFrame(tick);})();
+  }catch(e){}
+}
+
+/* ══════════════════════════════════════════════════
+   PARTICIPANTS PANEL
+══════════════════════════════════════════════════ */
+function updateViewers(){
+  const total=1+Object.keys(S.peerNames).length;
+  $('viewerCount').textContent=total;$('peersCount').textContent=total;
+  const list=$('peersList');list.innerHTML='';
+  const me=document.createElement('div');me.className='pr';
+  me.innerHTML=`<span class="pa">${emoji(S.name)}</span><span class="pn">${esc(S.name)}</span><span class="py">You${S.isHost?' · Host':''}</span>${S.inCall?'<span class="pc">📹</span>':''}`;
+  list.appendChild(me);
+  for(const [pid,name] of Object.entries(S.peerNames)){
+    const r=document.createElement('div');r.className='pr';
+    r.innerHTML=`<span class="pa">${emoji(name)}</span><span class="pn">${esc(name)}</span>${S.pcs[pid]?'<span class="pc">📹</span>':''}`;
+    list.appendChild(r);
+  }
+}
+
+function togglePeers(){$('peersPanel').classList.toggle('show');}
+document.addEventListener('click',e=>{
+  const p=$('peersPanel');
+  if(p&&p.classList.contains('show')&&!p.contains(e.target)&&!$('btnPeers').contains(e.target))
+    p.classList.remove('show');
+});
+
+/* ══════════════════════════════════════════════════
+   MISC
+══════════════════════════════════════════════════ */
+function toggleFullscreen(){const w=$('screenWrap');document.fullscreenElement?document.exitFullscreen():w.requestFullscreen();}
+function copyCode(){navigator.clipboard.writeText(S.room).then(()=>toast('Copied: '+S.room)).catch(()=>toast('Code: '+S.room));}
+
+window.addEventListener('beforeunload',()=>{
+  try{S.channel&&S.channel.untrack();}catch(e){}
+  try{S.channel&&S.channel.unsubscribe();}catch(e){}
+});
+</script>
+</body>
+</html>
